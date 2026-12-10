@@ -249,7 +249,7 @@ async def test_listing_is_newest_first_filtered_and_paged():
         for offset, temp in [(5, 20.0), (3, 21.0), (1, 22.0)]:
             await ac.post("/environment-census", json=reading(room_id=str(room.id), date=(today - timedelta(days=offset)).isoformat(), temperature_c=temp, initials=mark), headers=h)
         window = await ac.get("/environment-census", params={
-            "date_from": (today - timedelta(days=4)).isoformat(), "date_to": (today - timedelta(days=1)).isoformat(), "room_id": str(room.id)}, headers=h)
+            "date_from": (today - timedelta(days=4)).isoformat(), "date_to": (today - timedelta(days=1)).isoformat(), "room_id": str(room.id), "limit": 100}, headers=h)
         mine = [i for i in window.json()["items"] if i["initials"] == mark]
         assert [i["temperature_c"] for i in mine] == [22.0, 21.0]
         assert all(i["recorded_by"] for i in mine)

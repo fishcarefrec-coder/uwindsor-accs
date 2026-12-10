@@ -24,6 +24,8 @@ class CensusEvent(Document):
         "quarantine_lifted"
     ]
     change: int
+    # Structured reason for a manual_adjustment; absent on older events.
+    reason_code: Optional[str] = None
     reason: Optional[str] = None
     notes: Optional[str] = None
     transfer_group_id: Optional[str] = None  # UUID string

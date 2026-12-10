@@ -10,7 +10,7 @@ from ..models.tank_assignment import TankAssignment
 from ..models.census_event import CensusEvent
 from ..models.water_quality_log import WaterQualityLog
 from ..models.incident_report import IncidentReport
-from ..schemas.census import CensusEventCreate
+from ..schemas.census import CensusEventCreate, REASON_LABELS
 from ..repositories.audit_repository import AuditRepository
 from ..utils.atomic import adjust_count, claim_request_id
 from ..utils.entity_resolver import EntityResolver
@@ -49,7 +49,10 @@ class CensusService:
             date=body.date or date.today(),
             event_type=body.event_type,
             change=body.change,
-            reason=body.reason,
+            reason_code=body.reason_code,
+            # Falls back to the code's label so every existing view of "reason"
+            # reads sensibly without knowing about codes.
+            reason=body.reason or REASON_LABELS.get(body.reason_code),
             notes=body.notes,
             request_id=body.request_id,
             created_by=str(current_user.id),
@@ -140,6 +143,7 @@ class CensusService:
                 "type": "census",
                 "event_type": ev.event_type,
                 "change": ev.change,
+                "reason_code": ev.reason_code,
                 "reason": ev.reason,
                 "notes": ev.notes,
                 "transfer_group_id": ev.transfer_group_id,

@@ -14,12 +14,27 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+/** The 401 messages that mean "this sign-in no longer works". */
+const SESSION_ENDED = [
+  'Invalid or expired token',
+  'Not authenticated',
+  'Account not active',
+  'Your session has ended. Please sign in again.',
+];
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     const detail = error.response?.data?.detail;
     const message = typeof detail === 'string' ? detail : 'An unexpected server error occurred';
-    window.dispatchEvent(new CustomEvent('api-error', { detail: message }));
+    if (error.response?.status === 401 && SESSION_ENDED.includes(message)) {
+      // The sign-in box handles this; a toast on top of it would only confuse.
+      window.dispatchEvent(new CustomEvent('session-ended'));
+      // Forms show this text inline, and it is still there after signing back in.
+      error.response.data.detail = 'Your sign-in had ended, so this was not saved. Please try again.';
+    } else {
+      window.dispatchEvent(new CustomEvent('api-error', { detail: message }));
+    }
     return Promise.reject(error);
   }
 );
@@ -31,6 +46,7 @@ export const signup = (data: any) => api.post('/auth/signup', data);
 export const login = (data: any) => api.post('/auth/login', data);
 export const logout = () => api.post('/auth/logout');
 export const getMe = () => api.get('/auth/me');
+export const refreshSession = () => api.post('/auth/refresh');
 
 // User Management APIs
 export const getUsers = (params?: { status_filter?: string; search?: string; page?: number; limit?: number }) =>

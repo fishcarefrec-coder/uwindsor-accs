@@ -10,6 +10,7 @@ import { ForcePasswordChange } from './routes/ForcePasswordChange';
 import { StaffLayout } from './routes/staff/StaffLayout';
 import { AdminLayout } from './routes/admin/AdminLayout';
 import { ErrorToast } from './components/ui/ErrorToast';
+import { SessionKeeper } from './components/session/SessionKeeper';
 import { NativeBackHandler } from './components/native/NativeBackHandler';
 import { PushRegistrar } from './components/native/PushRegistrar';
 
@@ -19,6 +20,7 @@ export function App() {
   return (
     <AuthProvider>
       <ErrorToast />
+      <SessionKeeper />
       <SidebarProvider>
         <Router>
           <NativeBackHandler />

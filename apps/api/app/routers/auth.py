@@ -1,3 +1,5 @@
+import time
+
 from fastapi import APIRouter, Depends, status, Request, Response
 from ..core.limiter import limiter
 from ..config import settings
@@ -9,7 +11,7 @@ from ..schemas.auth import (
 )
 from ..services.auth_service import AuthService
 from ..core.permissions import get_current_user, get_authenticated_user
-from ..core.security import token_lifetime
+from ..core.security import token_lifetime, create_access_token, decode_access_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -37,6 +39,33 @@ async def login(request: Request, response: Response, body: LoginRequest):
         status=user_status,
         must_change_password=must_change,
     )
+
+@router.post("/refresh")
+async def refresh(
+    request: Request, response: Response, user: User = Depends(get_authenticated_user)
+):
+    """Swap a still-valid session token for a fresh one.
+
+    Only unremembered sessions are renewed: a "keep me signed in" session keeps
+    its fixed 30 days, and tokens issued before renewal existed are left alone.
+    An expired, revoked or suspended session never gets here.
+    """
+    header = request.headers.get("Authorization", "")
+    token = header.split(" ", 1)[1] if header.startswith("Bearer ") else request.cookies.get("access_token")
+    claims = decode_access_token(token)
+    signed_in_at = claims.get("orig")
+    if claims.get("rem") is not False or signed_in_at is None:
+        return {"renewed": False}
+    if time.time() - signed_in_at >= settings.SESSION_MAX_DAYS * 86400:
+        return {"renewed": False}
+    fresh = create_access_token(
+        str(user.id), user.role.value, False, user.token_version, signed_in_at=signed_in_at
+    )
+    response.set_cookie(
+        key="access_token", value=fresh, httponly=True, samesite="lax",
+        max_age=max(0, int(decode_access_token(fresh)["exp"] - time.time())),
+    )
+    return {"renewed": True, "access_token": fresh}
 
 @router.post("/logout")
 async def logout(response: Response, current: User = Depends(get_authenticated_user)):

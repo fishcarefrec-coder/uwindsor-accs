@@ -23,10 +23,17 @@ def token_lifetime(remember_me: bool = False) -> timedelta:
     return timedelta(hours=settings.ACCESS_TOKEN_EXPIRE_HOURS)
 
 def create_access_token(
-    user_id: str, role: str, remember_me: bool = False, token_version: int = 0
+    user_id: str, role: str, remember_me: bool = False, token_version: int = 0,
+    signed_in_at: int | None = None,
 ) -> str:
-    expire = datetime.now(timezone.utc) + token_lifetime(remember_me)
-    payload = {"sub": user_id, "role": role, "exp": expire, "ver": token_version}
+    now = datetime.now(timezone.utc)
+    expire = now + token_lifetime(remember_me)
+    # "rem" and "orig" (when the password was last typed) govern renewal.
+    orig = signed_in_at if signed_in_at is not None else int(now.timestamp())
+    if signed_in_at is not None:
+        expire = min(expire, datetime.fromtimestamp(orig, timezone.utc) + timedelta(days=settings.SESSION_MAX_DAYS))
+    payload = {"sub": user_id, "role": role, "exp": expire, "ver": token_version,
+               "rem": remember_me, "orig": orig}
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 def decode_access_token(token: str) -> dict:

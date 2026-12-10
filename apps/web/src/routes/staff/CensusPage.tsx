@@ -47,9 +47,18 @@ const EVENT_TYPES = [
   { value: 'hatch', label: 'Hatch (+)' },
   { value: 'death', label: 'Death (−)' },
   { value: 'manual_adjustment', label: 'Manual Adjustment (+/−)' },
+  { value: 'removed_for_use', label: 'Removed for Use (−)' },
+  { value: 'culled', label: 'Culled (−)' },
+  { value: 'adopted', label: 'Adopted (−)' },
+  { value: 'other_removal', label: 'Other Removal (−)' },
 ];
 
 const ADDITIVE_EVENTS = ['arrival', 'hatch'];
+
+/* Removals other than death are recorded as a manual_adjustment carrying a
+   reason_code, so the ledger and reports keep their existing event types. */
+const REMOVAL_REASONS = ['removed_for_use', 'culled', 'adopted', 'other_removal'];
+const NEGATIVE_EVENTS = ['death', ...REMOVAL_REASONS];
 
 /* ─── Component ─── */
 export const CensusPage: React.FC = () => {
@@ -144,16 +153,19 @@ export const CensusPage: React.FC = () => {
   if (isAdditive) {
     changeValue = Math.abs(rawChange);
   } else {
-    changeValue = eventType === 'death' ? -Math.abs(rawChange) : rawChange;
+    changeValue = NEGATIVE_EVENTS.includes(eventType) ? -Math.abs(rawChange) : rawChange;
   }
 
   const previewCount = isAdditive
     ? (existingAssignment && existingAssignment.project_id === selectedProjectId ? existingAssignment.current_count + rawChange : rawChange)
     : currentCount + changeValue;
 
+  const isRemovalReason = REMOVAL_REASONS.includes(eventType);
+  const needsReason = eventType === 'other_removal' && !reason.trim();
+
   const isInvalid = isAdditive
     ? rawChange <= 0 || !selectedTankId || !selectedProjectId || isAuppMismatch
-    : previewCount < 0 || changeValue === 0 || !selectedTaId;
+    : previewCount < 0 || changeValue === 0 || !selectedTaId || needsReason;
 
   /* ── Submit ── */
   // Survives re-renders and, deliberately, a failed attempt: see lib/submission.
@@ -191,7 +203,10 @@ export const CensusPage: React.FC = () => {
         /* Use the census endpoint for death / manual adjustments */
         const res = await postCensusEvent({
           tank_assignment_id: selectedTaId,
-          event_type: eventType,
+          event_type: isRemovalReason ? 'manual_adjustment' : eventType,
+          reason_code: isRemovalReason
+            ? eventType
+            : eventType === 'manual_adjustment' ? 'correction' : undefined,
           change: changeValue,
           reason: reason || undefined,
           notes: notes || undefined,
@@ -233,7 +248,7 @@ export const CensusPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-bold text-textPrimary">Population Census Entry</h1>
         <p className="text-sm text-textSecondary mt-1">
-          Record arrivals, hatching, mortality, or manual adjustments. Census records are immutable.
+          Record arrivals, hatching, mortality, removals, or manual adjustments. Census records are immutable.
         </p>
       </div>
 
@@ -482,11 +497,11 @@ export const CensusPage: React.FC = () => {
           {!isAdditive && (
             <div>
               <label className="block text-xs font-semibold text-textSecondary uppercase tracking-wide mb-1">
-                Reason / Cause
+                Reason / Cause{eventType === 'other_removal' ? ' (required)' : ''}
               </label>
               <input
                 type="text"
-                placeholder="e.g. Natural mortality, hatching batch A..."
+                placeholder={eventType === 'other_removal' ? 'Required — describe why the fish were removed' : 'e.g. Natural mortality, hatching batch A...'}
                 value={reason}
                 onChange={e => setReason(e.target.value)}
                 className="w-full rounded-lg border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brandBlue"

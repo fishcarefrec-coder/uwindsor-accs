@@ -21,6 +21,13 @@ body {
   body.authorized-print .print\:hidden {
     display: none !important;
   }
+  /* A print preview is open: print its sheet only, not the page behind it. */
+  body.print-sheet-open #root {
+    display: none !important;
+  }
+  body.print-sheet-open {
+    background: #fff;
+  }
 }
 
 /* iOS Safari zooms the viewport whenever a focused control's font-size is under

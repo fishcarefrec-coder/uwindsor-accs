@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Download, Printer, Thermometer } from 'lucide-react';
@@ -7,7 +7,8 @@ import { saveFile } from '../../lib/download';
 import { daysAgo, formatDay, localDate } from '../../lib/localDate';
 import { EnvironmentTrend } from '../../components/EnvironmentTrend';
 import { Paginator } from '../../components/ui/Paginator';
-import { ProtectedView, triggerAuthorizedPrint } from '../../components/security/ProtectedView';
+import { ProtectedView } from '../../components/security/ProtectedView';
+import { EnvironmentCensusPrintPreview } from '../../components/EnvironmentCensusPrintPreview';
 
 const MAX_RANGE_DAYS = 366;
 const inputClass = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#005596]';
@@ -29,6 +30,8 @@ export const EnvironmentCensusReportPage: React.FC = () => {
   const [limit, setLimit] = useState(50);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState('');
+  const [previewing, setPreviewing] = useState(false);
+  const closePreview = useCallback(() => setPreviewing(false), []);
 
   const days = from && to ? Math.round((new Date(`${to}T00:00:00`).getTime() - new Date(`${from}T00:00:00`).getTime()) / 86400000) + 1 : 0;
   const rangeError = !from || !to ? 'Choose both dates.' : days < 1 ? 'The start date must be on or before the end date.'
@@ -75,9 +78,9 @@ export const EnvironmentCensusReportPage: React.FC = () => {
             className="flex items-center gap-2 rounded-lg bg-[#005596] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#003A66] disabled:opacity-50">
             <Download className="h-4 w-4" /> {downloading ? 'Preparing…' : 'Download CSV'}
           </button>
-          <button onClick={() => triggerAuthorizedPrint()} disabled={!!rangeError}
+          <button onClick={() => setPreviewing(true)} disabled={!!rangeError || !s}
             className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
-            <Printer className="h-4 w-4" /> Print
+            <Printer className="h-4 w-4" /> Print preview
           </button>
         </div>
       </div>
@@ -170,6 +173,7 @@ export const EnvironmentCensusReportPage: React.FC = () => {
           )}
         </div>
       )}
+      {previewing && s && !rangeError && <EnvironmentCensusPrintPreview from={from} to={to} summary={s} onClose={closePreview} />}
     </ProtectedView>
   );
 };

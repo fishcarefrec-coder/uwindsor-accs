@@ -5,7 +5,7 @@ from .db import init_db
 from .routers import auth, users, facilities, dashboard, reports, audit
 from .routers import water_quality_logs, incident_reports
 from .routers import projects, census, transfers, intake, species, quarantine, individual_fish, export, sync
-from .routers import notifications
+from .routers import notifications, environment_census
 from .routers import app_updates
 
 from .services import notification_scheduler
@@ -93,6 +93,7 @@ app.include_router(individual_fish.router)
 app.include_router(export.router)
 app.include_router(sync.router)
 app.include_router(notifications.router)
+app.include_router(environment_census.router)
 app.include_router(app_updates.router)
 
 

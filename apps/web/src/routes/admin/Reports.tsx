@@ -1,5 +1,6 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { formatDate } from '../../utils/formatters';
 import { getExecutiveSummary, getReportsSummary, getProjects, getProjectReport, getExecutiveDetails } from '../../lib/api';
 import { Paginator } from '../../components/ui/Paginator';
@@ -243,6 +244,12 @@ export const Reports: React.FC = () => {
           <h1 className="text-2xl font-bold text-[#005596]">Facility Reports</h1>
         </div>
 
+        <Link
+          to="/admin/environment-census/report"
+          className="text-sm font-semibold text-[#005596] hover:underline print:hidden"
+        >
+          Environment Census Report
+        </Link>
         <button
           onClick={() => setShowOfficialModal(true)}
           className="bg-[#005596] hover:bg-[#002B51] text-white px-5 py-2.5 rounded-lg shadow-sm font-semibold transition-all duration-200 flex items-center gap-2 print:hidden"
@@ -1009,7 +1016,8 @@ export const Reports: React.FC = () => {
                       })}
                     </div>
                   );
-                })()}                {/* Form 3: Aquatic Incident Report Form */}
+                })()}
+                {/* Form 3: Aquatic Incident Report Form */}
                 {selectedForm === 'incidents' && (() => {
                   // Helper: format date as D/M/Y
                   const fmtDMY = (dateStr: string | undefined) => {

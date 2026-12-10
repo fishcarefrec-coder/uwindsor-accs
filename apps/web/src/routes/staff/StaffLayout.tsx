@@ -13,6 +13,7 @@ import { QuarantinePage } from './QuarantinePage';
 import { TankHistoryPage } from '../admin/TankHistoryPage';
 import { NotificationsPage } from '../NotificationsPage';
 import { AccountPage } from '../AccountPage';
+import { EnvironmentCensusPage } from '../EnvironmentCensusPage';
 
 export const StaffLayout: React.FC = () => {
   return (
@@ -31,6 +32,7 @@ export const StaffLayout: React.FC = () => {
             <Route path="transfers" element={<TransferPage />} />
             <Route path="quarantine" element={<QuarantinePage />} />
             <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="environment-census" element={<EnvironmentCensusPage />} />
             <Route path="account" element={<AccountPage />} />
             <Route path="me" element={<AccountPage />} />
 

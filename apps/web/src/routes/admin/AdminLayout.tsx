@@ -13,6 +13,8 @@ import { UserManagement } from './UserManagement';
 import { ExportPage } from './ExportPage';
 import { NotificationsPage } from '../NotificationsPage';
 import { AccountPage } from '../AccountPage';
+import { EnvironmentCensusPage } from '../EnvironmentCensusPage';
+import { EnvironmentCensusReportPage } from './EnvironmentCensusReportPage';
 
 export const AdminLayout: React.FC = () => {
 
@@ -38,6 +40,8 @@ export const AdminLayout: React.FC = () => {
             <Route path="audit-logs" element={<AuditLogs />} />
             <Route path="export" element={<ExportPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="environment-census" element={<EnvironmentCensusPage />} />
+            <Route path="environment-census/report" element={<EnvironmentCensusReportPage />} />
             <Route path="account" element={<AccountPage />} />
             <Route path="me" element={<AccountPage />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />

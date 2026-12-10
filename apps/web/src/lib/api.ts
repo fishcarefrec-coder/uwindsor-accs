@@ -66,6 +66,15 @@ export const postWaterQualityBatch = (data: any) => api.post('/water-quality-log
 export const getWaterQualityLogs = (params?: { tank_id?: string; page?: number; limit?: number }) =>
   api.get('/water-quality-logs', { params });
 
+// Environment Census (room temperature and humidity; add-only)
+export const postEnvironmentCensus = (data: any) => api.post('/environment-census', data);
+export const getEnvironmentCensusSummary = (params?: { date_from?: string; date_to?: string; room_id?: string }) =>
+  api.get('/environment-census/summary', { params });
+export const downloadEnvironmentCensusCsv = (params: { date_from?: string; date_to?: string; room_id?: string }) =>
+  api.get('/environment-census/export', { params, responseType: 'blob' });
+export const getEnvironmentCensus = (params?: { room_id?: string; date_from?: string; date_to?: string; page?: number; limit?: number }) =>
+  api.get('/environment-census', { params });
+
 // Incident Reports
 export const postIncidentReport = (data: any) => api.post('/incident-reports', data);
 export const getIncidentReports = (params?: { vet_contacted?: boolean; tank_id?: string; page?: number; limit?: number }) =>

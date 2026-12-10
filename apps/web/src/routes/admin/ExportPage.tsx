@@ -32,6 +32,7 @@ const COLLECTION_LABELS: Record<string, string> = {
   individual_fish: 'Individual Fish (RFID)',
   census_events: 'Census Events',
   water_quality_logs: 'Water Quality Logs',
+  environment_census: 'Environment Census',
   incident_reports: 'Incident Reports',
   quarantine_exemptions: 'Quarantine Exemptions',
   audit_logs: 'Audit Logs',

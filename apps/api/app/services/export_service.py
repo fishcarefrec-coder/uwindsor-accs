@@ -10,6 +10,7 @@ from bson import ObjectId
 
 from ..models.audit_log import AuditLog
 from ..models.census_event import CensusEvent
+from ..models.environment_census import EnvironmentCensus
 from ..models.facility import Facility, Room, Tank
 from ..models.incident_report import IncidentReport
 from ..models.individual_fish import IndividualFish
@@ -36,6 +37,7 @@ COLLECTIONS: Dict[str, Dict[str, Any]] = {
     "individual_fish": {"model": IndividualFish, "static": False, "date_field": "created_at"},
     "census_events": {"model": CensusEvent, "static": False, "date_field": "date"},
     "water_quality_logs": {"model": WaterQualityLog, "static": False, "date_field": "date"},
+    "environment_census": {"model": EnvironmentCensus, "static": False, "date_field": "date"},
     "incident_reports": {"model": IncidentReport, "static": False, "date_field": "date"},
     "quarantine_exemptions": {"model": QuarantineExemption, "static": False, "date_field": "requested_at"},
     "audit_logs": {"model": AuditLog, "static": False, "date_field": "created_at"},
@@ -66,6 +68,16 @@ HEX_OBJECT_ID_REGEX = re.compile(r"^[0-9a-fA-F]{24}$")
 
 # Explicit CSV column schemas: list of (field_key, display_header, format_type)
 COLLECTION_SCHEMAS: Dict[str, List[tuple]] = {
+    "environment_census": [
+        ("date", "Date", "date_only"),
+        ("room_id", "Room", "id_room"),
+        ("temperature_c", "Temperature (°C)", "text"),
+        ("humidity_pct", "Humidity (%)", "text"),
+        ("initials", "Initials", "text_safe"),
+        ("comments", "Comments", "text_safe"),
+        ("created_at", "Entered At", "datetime"),
+        ("created_by", "Entered By", "id_user"),
+    ],
     "users": [
         ("first_name", "First Name", "text"),
         ("last_name", "Last Name", "text"),
@@ -740,7 +752,16 @@ class ExportService:
             if f_item.get("_id"):
                 individual_fish_map[str(f_item["_id"])] = f_str
 
+        environment_census_map = {}
+        for ec in bundle.get("environment_census", []):
+            ec_str = f"Environment Census {ExportService._format_date_val(ec.get('date'), include_time=False)}"
+            if ec.get("id"):
+                environment_census_map[str(ec["id"])] = ec_str
+            if ec.get("_id"):
+                environment_census_map[str(ec["_id"])] = ec_str
+
         entity_label_maps = {
+            "environment_census": environment_census_map,
             "user": user_map,
             "tank": tank_map,
             "room": room_map,
@@ -756,6 +777,12 @@ class ExportService:
         }
 
         def format_cell_fn(fmt_type: str, val: Any, row: dict) -> str:
+            if fmt_type == "text_safe":
+                # Free text typed by staff: keep a spreadsheet from running it as a formula.
+                if val is None or val == "":
+                    return "N/A"
+                val_str = str(val)
+                return "'" + val_str if val_str[:1] in ("=", "+", "-", "@", "\t", "\r") else val_str
             if fmt_type == "text":
                 if val is None or val == "":
                     return "N/A"

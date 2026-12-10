@@ -16,6 +16,7 @@ from .models.notification import Notification, NotificationSettings, Notificatio
 from .models.email_log import EmailLog
 from .models.device_token import DeviceToken
 from .models.app_bundle import AppBundle
+from .models.environment_census import EnvironmentCensus
 
 import certifi
 import logging
@@ -79,7 +80,7 @@ async def init_db():
             TankAssignment, CensusEvent, Species,
             IndividualFish, QuarantineExemption,
             Notification, NotificationSettings, NotificationSweepState, EmailLog,
-            DeviceToken, AppBundle,
+            DeviceToken, AppBundle, EnvironmentCensus,
         ],
     )
     # Ensure a superadmin account exists (created only when missing).

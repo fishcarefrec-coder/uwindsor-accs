@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Activity, Filter, Maximize2, X } from 'lucide-react';
 import { getDashboardSummary, getWaterQualityAnalytics } from '../../lib/api';
+import { EnvironmentCensusPanel } from '../../components/EnvironmentCensusPanel';
 
 export const Dashboard: React.FC = () => {
   const [selectedTank, setSelectedTank] = useState<string>('all');
@@ -536,6 +537,9 @@ export const Dashboard: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Environment Census: room temperature and humidity */}
+      <EnvironmentCensusPanel />
 
       {/* Tank Status Distribution */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

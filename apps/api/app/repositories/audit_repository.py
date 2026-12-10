@@ -61,6 +61,10 @@ class AuditRepository:
                     t = await Tank.get(wql.tank_id)
                     return f"Water Quality for Tank {t.tank_number if t else 'Unknown'}"
                 return "Unknown Water Quality Log"
+            elif entity_type == "environment_census":
+                from ..models.environment_census import EnvironmentCensus
+                ec = await EnvironmentCensus.get(entity_id)
+                return f"Environment Census {ec.date.isoformat()}" if ec else "Unknown Environment Census"
             elif entity_type == "incident_report":
                 inc = await IncidentReport.get(entity_id)
                 if inc:
@@ -176,6 +180,13 @@ class AuditRepository:
                     result[("water_quality_log", str(wql.id))] = f"Water Quality for Tank {wql.tank_id}"
                 else:
                     result[("water_quality_log", str(wql.id))] = "Water Quality for Tank Unknown"
+
+        if "environment_census" in grouped and grouped["environment_census"]:
+            from ..models.environment_census import EnvironmentCensus
+            ecs = await EnvironmentCensus.find({"_id": {"$in": [ObjectId(i) for i in grouped["environment_census"]]}}).to_list()
+            found = {str(ec.id): f"Environment Census {ec.date.isoformat()}" for ec in ecs}
+            for eid in grouped["environment_census"]:
+                result[("environment_census", eid)] = found.get(eid, "Unknown Environment Census")
 
         if "incident_report" in grouped and grouped["incident_report"]:
             incs = await IncidentReport.find({"_id": {"$in": [ObjectId(i) for i in grouped["incident_report"]]}}).to_list()

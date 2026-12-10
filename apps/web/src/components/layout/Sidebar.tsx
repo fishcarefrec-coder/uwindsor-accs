@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, Link } from 'react-router-dom';
-import { Users, LayoutDashboard, Database, Activity, ClipboardList, TrendingUp, RefreshCw, BookOpen, FileText, ChevronDown, Fish, Download, Bell, User as UserIcon } from 'lucide-react';
+import { Users, LayoutDashboard, Database, Activity, ClipboardList, TrendingUp, RefreshCw, BookOpen, FileText, ChevronDown, Fish, Download, Bell, Thermometer, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSidebar } from '../../context/SidebarContext';
 import { useIsDesktop } from '../../hooks/useMediaQuery';
@@ -238,6 +238,17 @@ export const Sidebar: React.FC = () => {
                   <Activity className={`h-4 w-4 text-[#005596] ${showLabels ? 'mr-2.5' : ''}`} />
                   {showLabels && <span className="text-xs font-semibold">Quarantine Monitor</span>}
                 </NavLink>
+
+                {/* 6. Environment Census */}
+                <NavLink
+                  end
+                  to="/staff/environment-census"
+                  title="Environment Census"
+                  className={({ isActive }) => linkClass(isActive)}
+                >
+                  <Thermometer className={`h-4 w-4 text-rose-600 ${showLabels ? 'mr-2.5' : ''}`} />
+                  {showLabels && <span className="text-xs font-semibold">Environment Census</span>}
+                </NavLink>
               </div>
             )}
           </div>
@@ -282,6 +293,16 @@ export const Sidebar: React.FC = () => {
             >
               <Activity className={`h-5 w-5 text-amber-600 ${showLabels ? 'mr-3' : ''}`} />
               {showLabels && <span>Quarantine Monitor</span>}
+            </NavLink>
+
+            <NavLink
+              end
+              to="/staff/environment-census"
+              title="Environment Census"
+              className={({ isActive }) => linkClass(isActive)}
+            >
+              <Thermometer className={`h-5 w-5 text-rose-600 ${showLabels ? 'mr-3' : ''}`} />
+              {showLabels && <span>Environment Census</span>}
             </NavLink>
           </>
         )}

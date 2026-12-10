@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { signup } from '../lib/api';
+import { PasswordInput } from '../components/ui/PasswordInput';
 
 export const Signup: React.FC = () => {
   const [firstName, setFirstName] = useState('');
@@ -84,12 +85,11 @@ export const Signup: React.FC = () => {
 
           <div>
             <label className="block text-sm font-medium text-textPrimary">Password</label>
-            <input
-              type="password"
+            <PasswordInput
               required
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-md border border-border px-3 py-2 text-sm focus:border-brandBlue focus:outline-none"
             />
           </div>
 

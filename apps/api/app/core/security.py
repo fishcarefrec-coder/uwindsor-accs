@@ -22,9 +22,11 @@ def token_lifetime(remember_me: bool = False) -> timedelta:
         return timedelta(days=settings.REMEMBER_ME_EXPIRE_DAYS)
     return timedelta(hours=settings.ACCESS_TOKEN_EXPIRE_HOURS)
 
-def create_access_token(user_id: str, role: str, remember_me: bool = False) -> str:
+def create_access_token(
+    user_id: str, role: str, remember_me: bool = False, token_version: int = 0
+) -> str:
     expire = datetime.now(timezone.utc) + token_lifetime(remember_me)
-    payload = {"sub": user_id, "role": role, "exp": expire}
+    payload = {"sub": user_id, "role": role, "exp": expire, "ver": token_version}
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 def decode_access_token(token: str) -> dict:

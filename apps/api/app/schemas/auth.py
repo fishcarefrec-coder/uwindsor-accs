@@ -26,6 +26,7 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     role: str
     status: str
+    must_change_password: bool = False
 
 class AssignedTankDetail(BaseModel):
     id: str
@@ -44,6 +45,7 @@ class MeResponse(BaseModel):
     email_notifications_enabled: bool = True
     assigned_tank_ids: list[str]
     assigned_tanks: list[AssignedTankDetail] = []
+    must_change_password: bool = False
     created_at: str | None = None
 
 class UpdateEmailNotificationsRequest(BaseModel):

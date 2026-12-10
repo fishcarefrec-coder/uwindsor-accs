@@ -11,6 +11,7 @@ import {
   updateTankAssignments,
   approveUser,
   updateUserEmailNotifications,
+  resetUserPassword,
 } from '../../lib/api';
 import { isConflict } from '../../lib/submission';
 import { Paginator } from '../../components/ui/Paginator';
@@ -33,7 +34,7 @@ export const UserManagement: React.FC = () => {
 
   // Modals state
   const [selectedUser, setSelectedUser] = useState<any | null>(null);
-  const [modalType, setModalType] = useState<'role' | 'status' | 'tanks' | 'approve' | 'email' | null>(null);
+  const [modalType, setModalType] = useState<'role' | 'status' | 'tanks' | 'approve' | 'email' | 'password' | null>(null);
 
   // Form states
   const [newRole, setNewRole] = useState<string>('staff');
@@ -48,6 +49,15 @@ export const UserManagement: React.FC = () => {
     tankIds: string[];
   } | null>(null);
   const [actionError, setActionError] = useState('');
+  const [tempPassword, setTempPassword] = useState('');
+  const [passwordWasReset, setPasswordWasReset] = useState(false);
+
+  // Mirrors the API rule: Super Admin may reset any other account, Chair and
+  // Admin only Staff and Managers. The API enforces it either way.
+  const canResetPassword = (target: any) =>
+    isAdminOrChair &&
+    target.id !== user?.id &&
+    (user?.role === 'super_admin' || ['staff', 'manager'].includes(target.role || target.requested_role));
 
   // 1. Fetch Users List (Debounced search prevents excessive API calls)
   const { data: usersResponse, isLoading: loadingUsers } = useQuery({
@@ -188,14 +198,34 @@ export const UserManagement: React.FC = () => {
     onError: handleActionError
   });
 
+  // Password Reset Mutation
+  const passwordMutation = useMutation({
+    mutationFn: async ({ userId, password }: { userId: string; password: string }) => {
+      const res = await resetUserPassword(userId, password);
+      return res.data;
+    },
+    // The modal stays open so the temporary password can still be copied.
+    onSuccess: () => setPasswordWasReset(true),
+    onError: handleActionError
+  });
+
+  const generateTempPassword = () => {
+    // No 0/O or 1/l/I: this gets read aloud or copied by hand.
+    const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+    const random = crypto.getRandomValues(new Uint32Array(12));
+    setTempPassword(Array.from(random, (n) => chars[n % chars.length]).join(''));
+  };
+
   const closeModal = () => {
+    setTempPassword('');
+    setPasswordWasReset(false);
     setSelectedUser(null);
     setModalType(null);
     setActionError('');
     setBaseline(null);
   };
 
-  const openModal = (user: any, type: 'role' | 'status' | 'tanks' | 'approve' | 'email') => {
+  const openModal = (user: any, type: 'role' | 'status' | 'tanks' | 'approve' | 'email' | 'password') => {
     setSelectedUser(user);
     setModalType(type);
     setActionError('');
@@ -380,6 +410,14 @@ export const UserManagement: React.FC = () => {
                     </td>
 
                     <td className="p-4 text-right space-x-2 whitespace-nowrap">
+                      {canResetPassword(u) && (
+                        <button
+                          onClick={() => openModal(u, 'password')}
+                          className="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold rounded-lg border border-purple-200 transition-colors text-xs"
+                        >
+                          Reset Password
+                        </button>
+                      )}
                       {u.status === 'pending' ? (
                         <button
                           onClick={() => openModal(u, 'approve')}
@@ -453,6 +491,7 @@ export const UserManagement: React.FC = () => {
                 {modalType === 'status' && `Account Status Control: ${selectedUser.first_name}`}
                 {modalType === 'tanks' && `Assign Tank Permissions: ${selectedUser.first_name}`}
                 {modalType === 'email' && `System Email Preference: ${selectedUser.first_name} ${selectedUser.last_name}`}
+                {modalType === 'password' && `Reset Password: ${selectedUser.first_name} ${selectedUser.last_name}`}
               </h3>
               <button onClick={closeModal} className="text-slate-400 hover:text-slate-600">
                 <X className="w-5 h-5" />
@@ -614,6 +653,63 @@ export const UserManagement: React.FC = () => {
                   </button>
                 </div>
               </div>
+            )}
+
+            {/* Password Reset Modal */}
+            {modalType === 'password' && (
+              <form
+                className="space-y-4 text-xs font-medium"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setActionError('');
+                  passwordMutation.mutate({ userId: selectedUser.id, password: tempPassword });
+                }}
+              >
+                {passwordWasReset ? (
+                  <>
+                    <p className="text-slate-600">
+                      Password reset for <strong>{selectedUser.email}</strong>. Give them this temporary
+                      password privately. It is not shown again after you close this window.
+                    </p>
+                    <div className="select-all break-all rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-sm text-slate-900">
+                      {tempPassword}
+                    </div>
+                    <div className="flex justify-end pt-3 border-t">
+                      <button type="button" onClick={closeModal} className="px-4 py-2 bg-[#005596] text-white rounded-lg font-bold">Done</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-slate-600">
+                      Set a temporary password for <strong>{selectedUser.email}</strong>. They will be
+                      signed out everywhere and must choose their own password at the next sign-in.
+                    </p>
+                    <div>
+                      <label htmlFor="temp-password" className="block text-slate-600 font-bold mb-1">Temporary Password (at least 8 characters)</label>
+                      <div className="flex gap-2">
+                        <input
+                          id="temp-password"
+                          type="text"
+                          required
+                          minLength={8}
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={tempPassword}
+                          onChange={(e) => setTempPassword(e.target.value)}
+                          className="w-full p-2.5 border border-slate-300 rounded-lg font-mono text-slate-800"
+                        />
+                        <button type="button" onClick={generateTempPassword} className="px-3 py-2 bg-slate-100 rounded-lg font-bold">Generate</button>
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-2 pt-3 border-t">
+                      <button type="button" onClick={closeModal} className="px-4 py-2 bg-slate-100 rounded-lg font-bold">Cancel</button>
+                      <button type="submit" disabled={passwordMutation.isPending} className="px-4 py-2 bg-purple-700 text-white rounded-lg font-bold">
+                        {passwordMutation.isPending ? 'Resetting...' : 'Reset Password'}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </form>
             )}
 
             {/* System Email Notifications Modal */}

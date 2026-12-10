@@ -22,7 +22,9 @@ export const PushRegistrar: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const userId = user?.id ?? null;
+  // The API refuses this account's other calls until a temporary password has
+  // been replaced, so registration waits for that.
+  const userId = user && !user.must_change_password ? user.id : null;
 
   // Held in refs, and deliberately kept out of the effect's dependencies.
   // `useNavigate` does not return a referentially stable function, so depending

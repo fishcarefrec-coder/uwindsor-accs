@@ -47,5 +47,8 @@ class UserTankAssignmentsUpdate(BaseModel):
     assigned_tank_ids: list[str] = []
     expected_tank_ids: Optional[list[str]] = None
 
+class AdminPasswordReset(BaseModel):
+    new_password: str
+
 class UserEmailNotificationsUpdate(BaseModel):
     email_notifications_enabled: bool

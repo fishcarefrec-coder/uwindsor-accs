@@ -6,6 +6,7 @@ import { ALL_ROLES, MANAGER_PLUS_ROLES } from './lib/roles';
 import { Login } from './routes/Login';
 import { Signup } from './routes/Signup';
 import { PendingApproval } from './routes/PendingApproval';
+import { ForcePasswordChange } from './routes/ForcePasswordChange';
 import { StaffLayout } from './routes/staff/StaffLayout';
 import { AdminLayout } from './routes/admin/AdminLayout';
 import { ErrorToast } from './components/ui/ErrorToast';
@@ -30,6 +31,7 @@ export function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/pending-approval" element={<PendingApproval />} />
+            <Route path="/change-password" element={<ForcePasswordChange />} />
             <Route
               path="/staff/*"
               element={

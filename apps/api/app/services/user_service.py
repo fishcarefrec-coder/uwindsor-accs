@@ -8,6 +8,7 @@ from ..schemas.user import ApproveRequest, RejectRequest, PendingUserResponse
 from ..repositories.user_repository import UserRepository
 from ..repositories.audit_repository import AuditRepository
 from ..utils.atomic import claim
+from ..core.security import hash_password
 
 class UserService:
     """Service layer for User Management."""
@@ -354,6 +355,58 @@ class UserService:
         ))
         return {"id": str(target.id), "status": target.status.value}
 
+
+    @staticmethod
+    async def reset_password(user_id: str, new_password: str, current_user: User) -> None:
+        """Set a temporary password on someone else's account.
+
+        Super Admin may reset any other account. Chair and Admin may reset only
+        Staff and Managers.
+        """
+        if current_user.role not in (RoleEnum.super_admin, RoleEnum.chair, RoleEnum.admin):
+            raise HTTPException(403, "You are not authorized to reset passwords")
+
+        target = await UserRepository.get_by_id(user_id)
+        if not target:
+            raise HTTPException(404, "User not found")
+
+        if target.id == current_user.id:
+            raise HTTPException(400, "Change your own password from Account Settings")
+
+        # An account not yet approved has no role, so judge it by what it asked for.
+        target_role = target.role or target.requested_role
+        if current_user.role != RoleEnum.super_admin and target_role not in (RoleEnum.staff, RoleEnum.manager):
+            raise HTTPException(403, "Only Super Admin can reset this user's password")
+
+        if len(new_password) < 8:
+            raise HTTPException(400, "Temporary password must be at least 8 characters long")
+
+        # One conditional write: it applies only if the role is still the one the
+        # permission check above was made against.
+        result = await User.get_motor_collection().update_one(
+            {"_id": target.id, "role": target.role.value if target.role else None},
+            {
+                "$set": {
+                    "password_hash": hash_password(new_password),
+                    "must_change_password": True,
+                    "updated_at": datetime.now(timezone.utc),
+                    "updated_by": str(current_user.id),
+                },
+                "$inc": {"token_version": 1},
+            },
+        )
+        if result.matched_count != 1:
+            raise HTTPException(409, "This user's role was changed by someone else. Refresh and try again.")
+
+        # Neither the password nor its hash belongs in the audit trail.
+        await AuditRepository.insert(AuditLog(
+            actor_id=str(current_user.id),
+            actor_role=current_user.role.value,
+            action="admin_password_reset",
+            entity_type="user",
+            entity_id=user_id,
+            after={"email": target.email, "must_change_password": True},
+        ))
 
     @staticmethod
     async def update_tank_assignments(

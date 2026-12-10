@@ -1,7 +1,27 @@
+from urllib.parse import urlsplit
+
 import pytest
 
 from app.config import settings
 from app.core.limiter import limiter
+
+# The tests reset the super admin password, insert accounts and drop a database.
+# Pointed at a hosted database they would destroy real data, so anything but a
+# local server stops the run before a single test starts. "mongo" and "mongodb"
+# are the service names a Docker Compose network uses.
+LOCAL_MONGO_HOSTS = {"localhost", "127.0.0.1", "::1", "mongo", "mongodb"}
+
+
+def pytest_configure(config):
+    uri = urlsplit(settings.MONGO_URI)
+    hosts = uri.netloc.rsplit("@", 1)[-1].split(",")
+    if uri.scheme != "mongodb" or any(
+        urlsplit(f"//{host}").hostname not in LOCAL_MONGO_HOSTS for host in hosts
+    ):
+        pytest.exit(
+            "Refusing to run tests: MONGO_URI does not point at a local database.",
+            returncode=1,
+        )
 
 
 @pytest.fixture(autouse=True, scope="session")

@@ -1,11 +1,13 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from ..models.user import User
 from ..schemas.user import (
     ApproveRequest, RejectRequest, PendingUserResponse,
     UserRoleUpdate, UserStatusUpdate, UserTankAssignmentsUpdate,
-    UserEmailNotificationsUpdate
+    UserEmailNotificationsUpdate, AdminPasswordReset
 )
+from ..core.limiter import limiter
+from ..config import settings
 from ..services.user_service import UserService
 from ..core.permissions import get_current_user, require_chair_or_admin, require_manager_plus
 
@@ -43,6 +45,17 @@ async def update_user_role(user_id: str, body: UserRoleUpdate, current: User = D
 @router.patch("/{user_id}/status")
 async def update_user_status(user_id: str, body: UserStatusUpdate, current: User = Depends(require_manager_plus)):
     return await UserService.update_user_status(user_id, body.status, current, expected_status=body.expected_status)
+
+@router.post("/{user_id}/reset-password")
+@limiter.limit(settings.RATE_LIMIT_ADMIN)
+async def reset_user_password(
+    request: Request,
+    user_id: str,
+    body: AdminPasswordReset,
+    current: User = Depends(require_chair_or_admin),
+):
+    await UserService.reset_password(user_id, body.new_password, current)
+    return {"message": "Password reset. The user must change it at next sign-in."}
 
 @router.patch("/{user_id}/tank-assignments")
 async def update_tank_assignments(user_id: str, body: UserTankAssignmentsUpdate, current: User = Depends(require_manager_plus)):

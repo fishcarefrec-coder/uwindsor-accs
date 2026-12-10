@@ -32,6 +32,12 @@ class User(Document, MutableBaseFields):
     approved_at: str | None = None
     rejection_reason: str | None = None
     email_notifications_enabled: bool = True
+    # Set when someone else chose this account's password. Until the owner
+    # replaces it, the API only lets them do that or sign out.
+    must_change_password: bool = False
+    # Bumped on an admin reset. A token carrying an older number is refused,
+    # which signs the account out everywhere.
+    token_version: int = 0
 
     class Settings:
         name = "users"

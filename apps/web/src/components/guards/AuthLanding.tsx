@@ -26,6 +26,7 @@ export function AuthLanding() {
 
   if (!user) return <Navigate to="/login" replace />;
   if (user.status !== 'active') return <Navigate to="/pending-approval" replace />;
+  if (user.must_change_password) return <Navigate to="/change-password" replace />;
 
   return <Navigate to={homePathForRole(user.role)} replace />;
 }

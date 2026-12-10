@@ -47,6 +47,8 @@ export const updateUserRole = (id: string, role: string, expected_role?: string)
   api.patch(`/users/${id}/role`, { role, expected_role });
 export const updateUserStatus = (id: string, status: string, expected_status?: string) =>
   api.patch(`/users/${id}/status`, { status, expected_status });
+export const resetUserPassword = (id: string, new_password: string) =>
+  api.post(`/users/${id}/reset-password`, { new_password });
 export const updateTankAssignments = (id: string, tank_ids: string[], expected_tank_ids?: string[]) =>
   api.patch(`/users/${id}/tank-assignments`, { assigned_tank_ids: tank_ids, expected_tank_ids });
 

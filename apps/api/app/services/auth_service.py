@@ -43,8 +43,8 @@ class AuthService:
         return str(user.id)
 
     @staticmethod
-    async def login(body: LoginRequest) -> tuple[str, str, str]:
-        """Returns access_token, role, status"""
+    async def login(body: LoginRequest) -> tuple[str, str, str, bool]:
+        """Returns access_token, role, status, must_change_password"""
         user = await UserRepository.get_by_email(body.email)
         if not user or not verify_password(body.password, user.password_hash):
             if user:
@@ -90,7 +90,9 @@ class AuthService:
             raise HTTPException(403, "Your account has been suspended. Kindly contact your superior to uplift the suspension.")
 
             
-        token = create_access_token(str(user.id), user.role.value, body.remember_me)
+        token = create_access_token(
+            str(user.id), user.role.value, body.remember_me, user.token_version
+        )
 
         await AuditRepository.insert(AuditLog(
             actor_id=str(user.id),
@@ -101,7 +103,7 @@ class AuthService:
             after={"remember_me": body.remember_me}
         ))
         
-        return token, user.role.value, user.status.value
+        return token, user.role.value, user.status.value, user.must_change_password
 
     @staticmethod
     async def logout(current_user: User) -> None:
@@ -153,6 +155,7 @@ class AuthService:
             email_notifications_enabled=getattr(current_user, 'email_notifications_enabled', True),
             assigned_tank_ids=current_user.assigned_tank_ids,
             assigned_tanks=assigned_tanks,
+            must_change_password=current_user.must_change_password,
             created_at=current_user.created_at.isoformat() if current_user.created_at else None
         )
 
@@ -196,6 +199,7 @@ class AuthService:
             raise HTTPException(400, "New password must be at least 6 characters long")
 
         current_user.password_hash = hash_password(body.new_password)
+        current_user.must_change_password = False
         await current_user.save()
 
         await AuditRepository.insert(AuditLog(

@@ -11,6 +11,7 @@ interface User {
   status: string;
   email_notifications_enabled?: boolean;
   assigned_tank_ids: string[];
+  must_change_password?: boolean;
 }
 
 interface AuthContextType {
